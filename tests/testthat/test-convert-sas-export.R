@@ -283,6 +283,28 @@ test_that("XPT setup scripts follow the output path when only value labels are p
     expect_false(file.exists(invalid_path))
 })
 
+test_that("POR to XPT writes the default SAS setup script for a variable label alone", {
+    directory <- tempfile()
+    dir.create(directory)
+    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+
+    source <- test_path("fixtures", "readstat", "timestamp_epoch.por")
+    path <- file.path(directory, "survey.xpt")
+    convert(source, path, version = 5L)
+
+    expect_setequal(list.files(directory), c("survey.xpt", "survey.sas"))
+    result <- convert(path, recode = FALSE, declared = FALSE)
+    expect_identical(names(result), "ANSWER")
+    expect_identical(as.numeric(result$ANSWER), c(1, 2))
+    expect_identical(attr(result$ANSWER, "label", exact = TRUE), "Answer")
+    expect_null(attr(result$ANSWER, "labels", exact = TRUE))
+
+    commands <- trimws(readLines(file.path(directory, "survey.sas")))
+    library_path <- normalizePath(directory, winslash = "/")
+    expect_true(is.element(paste0('libname datadir "', library_path, '";'), commands))
+    expect_false(any(grepl("^proc[[:space:]]+format\\b", commands, ignore.case = TRUE)))
+})
+
 test_that("public XPT export accepts ordinary data frames without a setup script", {
     directory <- tempfile()
     dir.create(directory)

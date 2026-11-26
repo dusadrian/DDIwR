@@ -619,17 +619,18 @@ effective_vendor_metadata <- function(object, attribute, field, legacy = NULL) {
 
 prepare_vendor_metadata <- function(data, target, overrides = character()) {
     attribute <- switch(target,
-        sav = "spss_metadata", dta = "stata_metadata",
+        sav =, por = "spss_metadata", dta = "stata_metadata",
         sas7bdat = "sas_metadata", xpt = "sas_metadata"
     )
     column_fields <- switch(target,
         sav = c(format = "format.spss", width = "width", display_width = "display_width"),
+        por = c(format = "format.spss", width = "width"),
         dta = c(format = "format.stata", width = "width"),
         sas7bdat = c(format = "format.sas", width = "width"),
         xpt = c(format = "format.sas", width = "width")
     )
     dataset_fields <- switch(target,
-        sav = c("notes", "mr_sets"), dta = c("notes", "version"),
+        sav = c("notes", "mr_sets"), por = "notes", dta = c("notes", "version"),
         sas7bdat = "table_name", xpt = c("table_name", "version")
     )
     dataset_fields <- c(dataset_fields, "created", "modified")
@@ -733,7 +734,7 @@ prepare_vendor_metadata <- function(data, target, overrides = character()) {
     options[intersect(names(options), overrides)] <- NULL
     validate(options, dataset_fields, "Dataset")
 
-    if (is.element(target, c("sav", "dta")) && is.element("notes", names(options))) {
+    if (is.element(target, c("sav", "por", "dta")) && is.element("notes", names(options))) {
         attr(data, "notes") <- options[["notes", exact = TRUE]]
     }
 
@@ -992,6 +993,51 @@ write_stat_file <- function(routine, data, path, ...) {
 
     .Call(routine, data, staged, ..., PACKAGE = "DDIwR")
     publish_staged_files(staged, destination)
+}
+
+write_por <- function(data, path, label = attr(data, "label", exact = TRUE)) {
+    validate_dataset_label(label, "POR", 20L)
+    if (length(label) && grepl("[^ -~]", label, useBytes = TRUE)) {
+        stop("POR dataset labels must use printable ASCII characters.", call. = FALSE)
+    }
+
+    portable_names <- chartr("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", names(data))
+    invalid <- !grepl("^[@A-Z][A-Z0-9@#$_.]{0,7}$", portable_names, useBytes = TRUE)
+    if (any(invalid)) {
+        stop("Invalid POR variable name '", names(data)[which(invalid)[1L]],
+            "'. POR requires SPSS names of at most eight characters.", call. = FALSE)
+    }
+    if (anyDuplicated(portable_names)) {
+        stop("POR variable names must be unique after conversion to uppercase.", call. = FALSE)
+    }
+
+    has_attributes <- function(x) {
+        return(length(attr(x, "spss.attributes", exact = TRUE)) > 0L)
+    }
+    if (has_attributes(data) || any(vapply(data, has_attributes, logical(1))) ||
+        length(effective_vendor_metadata(data, "spss_metadata", "mr_sets"))) {
+        stop("SPSS custom attributes and multiple-response sets require SAV or ZSAV output.",
+            call. = FALSE)
+    }
+    if (admisc::anyTagged(data)) {
+        stop("SPSS does not support extended missing codes.", call. = FALSE)
+    }
+
+    for (name in names(data)) {
+        column <- data[[name]]
+        bounds <- attr(column, "na_range", exact = TRUE)
+        codes <- attr(column, "na_values", exact = TRUE)
+        if (length(codes) > 3L || (length(bounds) && (length(bounds) != 2L || length(codes) > 1L))) {
+            stop("POR cannot preserve the user-missing definition for '", name, "'.", call. = FALSE)
+        }
+    }
+
+    data <- prepare_vendor_metadata(data, "por")$data
+    attr(data, "label") <- label
+    names(data) <- portable_names
+    write_stat_file("declared_write_por_", as_declared(adjust_tz(data)), path)
+
+    return(invisible(data))
 }
 
 write_sav <- function(data, path, compress = "byte", adjust_tz = TRUE,

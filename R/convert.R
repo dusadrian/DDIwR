@@ -17,8 +17,12 @@
 #' retains the XPT destination. Supply an explicit `.sas7bdat` path to select
 #' native SAS7BDAT output.
 #'
-#' SPSS portable file (with the extension `".por"`) can only be read, but not
-#' written.
+#' Supply a `.por` destination to write an SPSS portable file. POR variable
+#' names are converted to uppercase and must remain unique and fit in eight
+#' characters. Strings must use the portable character set. Dataset labels
+#' may contain up to 20 printable ASCII characters. POR preserves variable
+#' and value labels, user-missing definitions and document notes. Custom
+#' SPSS attributes and multiple-response sets require SAV or ZSAV output.
 #'
 #' SPSS exports default to byte compression for `.sav` destinations and ZSAV
 #' compression for `.zsav` destinations. Supply `compress = "none"`, `"byte"`
@@ -75,7 +79,7 @@
 #' An explicit `label = NULL` or `label = ""` clears the exported dataset label;
 #' omitting the argument retains it. Variable labels and custom attributes named
 #' `label` are separate. Dataset labels must be single, non-missing character
-#' strings of at most 64 UTF-8 bytes for SPSS or 256 bytes for native SAS7BDAT,
+#' strings of at most 64 UTF-8 bytes for SAV and ZSAV or 256 bytes for native SAS7BDAT,
 #' or NULL. Invalid labels cause an error before opening the destination file.
 #' Trailing padding spaces are removed on import. Export does not modify the
 #' input object's label.
@@ -686,7 +690,7 @@
         else if (
             !is.element(
                 tp_to$fileext,
-                c("RDS", "SAV", "ZSAV", "DTA", "XML", "XPT", "SAS7BDAT", "XLSX")
+                c("RDS", "SAV", "ZSAV", "POR", "DTA", "XML", "XPT", "SAS7BDAT", "XLSX")
             )
         ) {
             admisc::stopError("Unknown destination software.")
@@ -1087,6 +1091,19 @@
             csv = csv,
             ... = ...
         )
+    }
+    else if (identical(tp_to$fileext, "POR")) {
+        if (is.element("compress", names(dots))) {
+            admisc::stopError("POR output does not support compression options.")
+        }
+
+        data[] <- lapply(data, ensure_format, type = "SPSS")
+        arglist <- list(data = data, path = to)
+        if (is.element("label", names(dots))) {
+            arglist["label"] <- dots["label"]
+        }
+
+        do.call(write_por, arglist)
     }
     else if (is.element(tp_to$fileext, c("SAV", "ZSAV"))) {
         data[] <- lapply(data, function(x) {

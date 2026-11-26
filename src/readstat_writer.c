@@ -1229,6 +1229,9 @@ static void writer_write(WriterCtx *ctx, SEXP dictionary) {
     }
 
     switch (ctx->ext) {
+        case DECLARED_POR:
+            status = readstat_begin_writing_por(ctx->writer, ctx, n);
+            break;
         case DECLARED_SAV:
             status = readstat_begin_writing_sav(ctx->writer, ctx, n);
             break;
@@ -1271,13 +1274,15 @@ static void writer_write(WriterCtx *ctx, SEXP dictionary) {
         }
     }
 
-    if (ctx->ext == DECLARED_SAV) {
+    if (ctx->vendor == DECLARED_SPSS) {
         SEXP notes = Rf_getAttrib(ctx->data, Rf_install("notes"));
         if (notes != R_NilValue) {
             for (R_xlen_t k = 0; k < XLENGTH(notes); k++) {
                 readstat_add_note(ctx->writer, string_utf8_elt(notes, k));
             }
         }
+    }
+    if (ctx->ext == DECLARED_SAV) {
         register_spss_attributes(ctx, ctx->data, NULL);
         register_spss_mr_sets(ctx);
         for (j = 0; j < p; j++) {
@@ -1773,6 +1778,14 @@ SEXP declared_write_sas_catalog_(SEXP data, SEXP path, SEXP formats, SEXP dictio
     catalog.writer.dictionary = dictionary;
     catalog.formats = formats;
     return R_ExecWithCleanup(sas_catalog_write_call, &catalog, writer_cleanup, &catalog.writer);
+}
+
+SEXP declared_write_por_(SEXP data, SEXP path) {
+    WriterCtx ctx;
+    writer_ctx_init(&ctx, DECLARED_POR, data, path);
+    ctx.dictionary = R_NilValue;
+    set_file_label(&ctx, Rf_getAttrib(data, Rf_install("label")));
+    return R_ExecWithCleanup(writer_write_call, &ctx, writer_cleanup, &ctx);
 }
 
 SEXP declared_write_sav_(SEXP data, SEXP path, SEXP compress) {

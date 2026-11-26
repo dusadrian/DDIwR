@@ -1,5 +1,7 @@
 Version 0.25
   o speed up conversion and codebook validation
+  o added export to portable SPSS .por files
+  o fixed a conversion problem from SPSS .por files to SAS .xpt version 5
 
 Version 0.24
   o convert() uses catalog to select a SAS7BDAT input or output catalog.

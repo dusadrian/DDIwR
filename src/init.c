@@ -51,6 +51,7 @@ extern SEXP declared_df_parse_xpt_file(SEXP spec, SEXP cols_skip, SEXP n_max, SE
 extern SEXP declared_write_dta_(SEXP data, SEXP path, SEXP version, SEXP label, SEXP strl_threshold, SEXP dictionary);
 extern SEXP declared_write_sas_(SEXP data, SEXP path, SEXP dictionary);
 extern SEXP declared_write_sas_catalog_(SEXP data, SEXP path, SEXP formats, SEXP dictionary);
+extern SEXP declared_write_por_(SEXP data, SEXP path);
 extern SEXP declared_write_sav_(SEXP data, SEXP path, SEXP compress);
 extern SEXP ddiwr_inspect_file(SEXP spec, SEXP ext, SEXP encoding, SEXP spec_cat, SEXP catalog_encoding);
 extern SEXP declared_write_xpt_(SEXP data, SEXP path, SEXP version, SEXP name, SEXP label, SEXP dictionary);
@@ -94,6 +95,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"declared_write_dta_", (DL_FUNC) &declared_write_dta_, 6},
     {"declared_write_sas_", (DL_FUNC) &declared_write_sas_, 3},
     {"declared_write_sas_catalog_", (DL_FUNC) &declared_write_sas_catalog_, 4},
+    {"declared_write_por_", (DL_FUNC) &declared_write_por_, 2},
     {"declared_write_sav_", (DL_FUNC) &declared_write_sav_, 3},
     {"declared_write_xpt_", (DL_FUNC) &declared_write_xpt_, 6},
     {NULL, NULL, 0}

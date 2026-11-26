@@ -293,9 +293,8 @@ static por_write_ctx_t *por_write_ctx_init(void) {
     ctx->unicode2byte_len = max_unicode+1;
 
     for (i=0; i<sizeof(por_unicode_lookup)/sizeof(por_unicode_lookup[0]); i++) {
-        if (por_unicode_lookup[i]) {
-            ctx->unicode2byte[por_unicode_lookup[i]] = por_ascii_lookup[i];
-        }
+        /* The emitted translation table is ASCII. Unicode aliases such as
+         * the pound sign would come back as a different character. */
         if (por_ascii_lookup[i]) {
             ctx->unicode2byte[por_ascii_lookup[i]] = por_ascii_lookup[i];
         }
@@ -613,10 +612,10 @@ cleanup:
 
 static readstat_error_t por_emit_missing_values_records(readstat_writer_t *writer,
         por_write_ctx_t *ctx, readstat_variable_t *r_variable) {
-    if (r_variable->type == READSTAT_TYPE_DOUBLE) {
-        return por_emit_missing_double_values_records(writer, ctx, r_variable);
+    if (r_variable->type == READSTAT_TYPE_STRING) {
+        return por_emit_missing_string_values_records(writer, ctx, r_variable);
     }
-    return por_emit_missing_string_values_records(writer, ctx, r_variable);
+    return por_emit_missing_double_values_records(writer, ctx, r_variable);
 }
 
 /* Declared width of a string variable in characters. A zero width (an

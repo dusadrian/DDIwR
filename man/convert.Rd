@@ -71,8 +71,12 @@ with an automatically added software specific extension. \code{to = "SAS"}
 retains the XPT destination. Supply an explicit \code{.sas7bdat} path to select
 native SAS7BDAT output.
 
-SPSS portable file (with the extension \code{".por"}) can only be read, but not
-written.
+Supply a \code{.por} destination to write an SPSS portable file. POR variable
+names are converted to uppercase and must remain unique and fit in eight
+characters. Strings must use the portable character set. Dataset labels
+may contain up to 20 printable ASCII characters. POR preserves variable
+and value labels, user-missing definitions and document notes. Custom
+SPSS attributes and multiple-response sets require SAV or ZSAV output.
 
 SPSS exports default to byte compression for \code{.sav} destinations and ZSAV
 compression for \code{.zsav} destinations. Supply \code{compress = "none"}, \code{"byte"}
@@ -129,7 +133,7 @@ overrides that attribute: \code{convert(data, "data.sav", label = "Survey")}.
 An explicit \code{label = NULL} or \code{label = ""} clears the exported dataset label;
 omitting the argument retains it. Variable labels and custom attributes named
 \code{label} are separate. Dataset labels must be single, non-missing character
-strings of at most 64 UTF-8 bytes for SPSS or 256 bytes for native SAS7BDAT,
+strings of at most 64 UTF-8 bytes for SAV and ZSAV or 256 bytes for native SAS7BDAT,
 or NULL. Invalid labels cause an error before opening the destination file.
 Trailing padding spaces are removed on import. Export does not modify the
 input object's label.
